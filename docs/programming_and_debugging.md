@@ -81,9 +81,9 @@ This mode is primarily intended for debugging immediately after reset.
 
 ## Serial Monitor Interface
 
-The serial monitor interface allows the host PC and the microcontroller to send and receive regular uart packets using the `DO` and `DI` pins. The microcontroller automatically routes the `TX` and `RX` pins of the `UART1` module to the `DO` and `DI` pins.
+The serial monitor interface allows the host PC and the microcontroller to send and receive regular uart packets using the `DO` and `DI` pins. The microcontroller automatically routes the `TX` and `RX` pins of the `URT1` module to the `DO` and `DI` pins.
 
-**Note**: Once the serial monitor interface is opened, the microcontroller treats all incoming data on the `DI` pin as regular uart packets. To exit the serial monitor interface, the `DTR` pin of the microcontroller must be connected to the `DTR` pin of the usb-serial adapter. Once a new connection is initiated, the usb-serial adapter pulls the `DTR` pin to ground which resets the interface.
+**Note**: Once the serial monitor interface is opened, the microcontroller treats all incoming data on the `DI` pin as regular uart packets. To exit the serial monitor interface, the `DTR` pin of the microcontroller must be connected to the `DTR` pin of the usb-serial adapter. Once a new connection is initiated, the usb-serial adapter pulls the `DTR` pin to ground which resets the interface. In debug mode, the serial monitor is not available.
 
 #### Enter Serial Monitor Interface
 

@@ -73,3 +73,20 @@ Alternate functions on PORTA and PORTB can be selected by writing into `ALTOUTEN
 | 2     | ENI2C0 | RW     | `1 = Enable I2C0 on GPIO PORTA`.            |
 | 1     | ENURT1 | RW     | `1 = Enable UART1 TX output on GPIO PORTB`. |
 | 0     | ENURT0 | RW     | `1 = Enable UART0 TX output on GPIO PORTA`. |
+
+## Pin Operation
+
+The pins of the microcontroller can be used either as GPIO or to output alternate functions such as UART, I2C, SPI etc. To configure a pin, the following steps must be followed:
+
+### Configure pin as GPIO
+
+1. Set the direction of the pin by writing to the corresponding bit in the `DDRA` or `DDRB` register:
+    - Value `0` sets the pin as an output.
+    - Value `1` sets the pin as an input. On reset, the pin is set as an input.
+2. Read the corresponding bit of the `PORTA` or `PORTB` register to get the state of the pin, provided, the pin is configured as input.
+3. To change the state of a pin, write either `1` or `0` to the specific bit of the `LATA` or `LATB` register, provided that the pin is configured as an output. If the pin is configured as an input, writing to this register will have no effect on the actual pin state.
+
+### Configure pin to output alternate function
+
+1. Set the corresponding bit of the `ALTOUTACON` or `ALTOUTBCON` register to `1`.
+2. Configure the pin to output alternate function by setting the corresponding bit in the `ALTOUTEN` register. For example, `ALTOUTEN = 64` will enable PWM0 on the specific pin of port A.

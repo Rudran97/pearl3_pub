@@ -29,7 +29,58 @@ The following registers are associated with the PWM module:
 
 ## PWM Duty Cycle Register (PWMxDC)
 
-| Bit   | Name    | Access | Description                                  |
-| :---  | :---    | :---   | :---                                         |
-| 15:12 | -       | -      | -                                            |
-| 11:0  | PWMxDC  | RW     | PWM duty cycle value in range 0 to `PWMxPR`. |
+| Bit   | Name       | Access | Description                                          |
+| :---  | :---       | :---   | :---                                                 |
+| 15:12 | -          | -      | -                                                    |
+| 11:0  | PWMxDTYCYC | RW     | PWM duty cycle value in range 0 to `PWMxCON.PWMxPR`. |
+
+## PWM Module Operation
+
+The module allows a GPIO pin to produce a 12-bit resolution PWM output. The PWM output has a time period (distance between two consecutive pulses) and a time that the output stays high (also called the duty cycle). The frequency of the PWM output is the inverse of the period. To configure the module, the following steps must be followed:
+
+### Configure the PWM pin:
+
+1. Set the PWM pin `PWMxCON.PWMxPIN`:
+    - Values `0000` to `1111` maps to PORTA[0] to PORTA[15] for PWM0, PWM1, and PWM2 modules.
+    - Values `0000` to `1111` maps to PORTB[0] to PORTB[15] for PWM3, PWM4, and PWM5 modules.
+2. Set `ALTOUTEN` register to one of the values below to allow the module to use the GPIO pin.
+    - `6` for PWM0.
+    - `7` for PWM1.
+    - `8` for PWM2.
+    - `9` for PWM3.
+    - `10` for PWM4.
+    - `11` for PWM5.
+3. Configure the pin to output alternate peripheral outputs, by setting the corresponding bit in `ALTOUTACON` register to `1`.
+
+### Configure the DCT module to generate ticks for the PWM module:
+
+#### PWM period
+
+The PWM modules and the DCT modules share the same counter resources for their operation. So, the PWM period is controlled by the corresponding DCT module and can be configured as follows:
+
+1. Load the 12-bit PWM period value in the `PWMxCON.PWMxPR`.
+2. Load the same 12-bit PWM period value in the timer match register `TxH`. It is to be noted that the `TxH` is a 16-bit register. To set the 12-bit PWM period correctly, it is important to set the upper 4 bits of the `TxH` register to `0`.
+3. Load a 16-bit value in the prescale value register `TxL`.
+4. To configure the timer, set the corresponding timer set bit `TxCON.TxASET` or `TxCON.TxBSET` to `1`. This bit is automatically cleared by hardware.
+
+The PWM period can be calculated from the following formula:
+
+```math
+PWMxCON.PWMxPR = SYSCLK / (IOCLKDIV * prescale * freq) - 1
+```
+
+This gives the required value needed to get the correct PWM period. For `PRVX3IMC48SH`, the core clock `SYSCLK` is `64 MHz` and the peripheral clock division `IOCLKDIV` is `1`. The value `freq` is the frequency required to achieve the PWM period. Adjust the value of `prescale` such that the `PWMxCON.PWMxPR` value stays within the 12-bit range i.e. between 0 to 4095.
+
+#### PWM Duty Cycle
+
+The PWM duty cycle determines the width of the pulse or the ON time. A 0% duty cycle corresponds to the pin staying low the whole period and a 100% duty cycle corresponds to the pin staying High the whole PWM period. To adjust the duty cycle, a value in range `0` and `PWMxCON.PWMxPR` must be loaded into the `PWMxDC.PWMxDTYCYC` register. The duty cycle can be calculated according to the following formula:
+
+```math
+PWMxDC.PWMxDTYCYC = PWMxCON.PWMxPR * duty_cycle / 100
+```
+
+The `duty_cycle` is a value in range 0 to 100.
+
+### Enabling PWM signal at GPIO
+
+The PWM module does not have a dedicated enable control signal. Instead, the module is automatically enabled when the corresponding DCT timer ON bit `TxCON.TxAON` or `TxCON.TxBON` is set to `1`. Once the timer is enabled, the PWM module compares the output of the corresponding timer read buffer register `TxABUFL` or `TxBBUF` to the `PWMxCON.PWMxPR` register to determine the PWM period and sets the GPIO pin high when the value matches. The module holds the pin high until the timer read buffer register matches with the `PWMxDC.PWMxDTYCYC` register and then sets the pin state to low.
